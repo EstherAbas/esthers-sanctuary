@@ -2,11 +2,12 @@ import {createRoot} from 'react-dom/client'
 import {useEffect,useState,FormEvent,PointerEvent} from 'react'
 import {Moon,Sun,Trash2} from 'lucide-react'
 import {Data,load,save,valid,empty} from './db'
+import {Planner,Month} from './calendar'
 import './style.css'
 
 const day=(d=new Date())=>d.toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'})
 const id=()=>crypto.randomUUID()
-const pages=['Home','12 Week Year','Vision Board','Journal','Settings']
+const pages=['Home','Weekly Planner','Monthly Calendar','12 Week Year','Vision Board','Journal','Settings']
 const slug=(p:string)=>p==='Home'?'/':'/'+p.toLowerCase().replace(/ /g,'-')
 const themes={giraffe:'Giraffe & pink',zebra:'Zebra & teal',leopard:'Leopard & vanilla',fawn:'Bambi & mauve'}
 const questions=['What would you do this week if you trusted yourself more?','Which value did you honour today?','What feeling have you been avoiding?','Who makes you feel most like yourself?','What are you quietly proud of?','What does a purposeful day look like to you?','Where are you ready to take up more space?','What ambition deserves a first small step?','What has brought you peace lately?','Which experience changed how you see yourself?','What do you need to stop apologising for?']
@@ -61,12 +62,12 @@ function App(){
  useEffect(()=>{Object.assign(document.documentElement.dataset,{theme,dark,loud});try{Object.entries({theme,dark,loud}).forEach(([k,v])=>localStorage.setItem(k,v))}catch{}},[theme,dark,loud])
  const up:Up=f=>setD(d=>d&&{...d,...f(d)})
  const backup=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=`sanctuary-backup-${day()}.json`;a.click()}
- const restore=async(f?:File)=>{if(!f)return;try{const x=JSON.parse(await f.text());if(!valid(x))throw 0;if(confirm('Replace everything here with this backup?'))setD(x)}catch{setErr('That file is not a Sanctuary backup.')}}
+ const restore=async(f?:File)=>{if(!f)return;try{const x=JSON.parse(await f.text());if(!valid(x))throw 0;if(confirm('Replace everything here with this backup?'))setD({...empty,...x})}catch{setErr('That file is not a Sanctuary backup.')}}
  const page=pages.find(p=>slug(p)===path)||'Home'
  return <>{splash&&<div className="splash">Welcome Esther</div>}
  <nav><b>Esther’s Sanctuary</b>{pages.map(p=><button key={p} className={p===page?'sel':''} onClick={()=>{history.pushState(null,'',slug(p));setPath(slug(p))}}>{p}</button>)}</nav>
  <button className="mode" aria-label="Toggle dark mode" onClick={()=>setDark(dark?'':'1')}>{dark?<Sun/>:<Moon/>}</button>
- <main key={page}>{err&&<p role="alert">{err}</p>}{d&&(page==='Home'?<Home d={d} up={up}/>:page==='12 Week Year'?<Year d={d} up={up}/>:page==='Vision Board'?<Board d={d} up={up}/>:page==='Journal'?<><h1>Journal</h1>{!d.answers.length&&<p>Answer today’s question on Home to begin.</p>}{d.answers.map(x=><article className="glass" key={x.date}><h2>{x.q}</h2><small>{x.date}</small><p>{x.a}</p></article>)}</>:
+ <main key={page}>{err&&<p role="alert">{err}</p>}{d&&(page==='Home'?<Home d={d} up={up}/>:page==='Weekly Planner'?<Planner d={d} up={up}/>:page==='Monthly Calendar'?<Month d={d} up={up}/>:page==='12 Week Year'?<Year d={d} up={up}/>:page==='Vision Board'?<Board d={d} up={up}/>:page==='Journal'?<><h1>Journal</h1>{!d.answers.length&&<p>Answer today’s question on Home to begin.</p>}{d.answers.map(x=><article className="glass" key={x.date}><h2>{x.q}</h2><small>{x.date}</small><p>{x.a}</p></article>)}</>:
  <><h1>Settings</h1><section className="glass"><h2>Style studio</h2>{Object.entries(themes).map(([k,v])=><button key={k} className={'swatch'+(theme===k?' sel':'')} style={{backgroundImage:`url(/${k}.jpg)`}} onClick={()=>setTheme(k)}><span>{v}</span></button>)}<p><button onClick={()=>setLoud(loud?'':'1')}>Patterns: {loud?'expressive':'understated'}</button></p></section>
  <section className="glass"><h2>Your data</h2><p>Everything stays in this browser, so back it up often.</p><button onClick={backup}>Download backup</button><label className="upload">Restore backup<input type="file" accept=".json" onChange={e=>{restore(e.target.files?.[0]);e.target.value=''}}/></label><button onClick={()=>confirm('Permanently clear all your data?')&&setD(empty)}>Clear all data</button></section></>)}</main></>}
 createRoot(document.getElementById('root')!).render(<App/>)
