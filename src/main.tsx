@@ -30,7 +30,9 @@ function Note({d,up}:{d:Data;up:Up}){
 function Home({d,up}:{d:Data;up:Up}){
  const t=day(),h=+new Intl.DateTimeFormat('en',{hour:'numeric',hourCycle:'h23',timeZone:'Africa/Lagos'}).format(new Date())
  const p=d.priorities.filter(x=>x.date===t),ev=d.events.filter(x=>x.date>=t).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5)
- return <><header className="hero"><img src="/orchid.jpg" alt=""/><h1>Good {h<12?'morning':h<17?'afternoon':'evening'}, Esther.</h1><p>{new Date().toLocaleDateString('en-GB',{dateStyle:'full',timeZone:'Africa/Lagos'})}</p></header>
+ const wk=d.actions.filter(a=>a.week===Math.min(12,Math.max(1,Math.floor((Date.parse(t)-Date.parse(d.cycle||t))/6048e5)+1)))
+ return <><header className="hero"><h1>Good {h<12?'morning':h<17?'afternoon':'evening'}, Esther.</h1><p>{new Date().toLocaleDateString('en-GB',{dateStyle:'full',timeZone:'Africa/Lagos'})}</p></header>
+ <div className="stats">{[[`${p.filter(x=>x.done).length}/${p.length}`,'priorities'],[`${d.habits.filter(x=>x.days.includes(t)).length}/${d.habits.length}`,'habits today'],[wk.length?Math.round(wk.filter(a=>a.done).length/wk.length*100)+'%':'–','week score'],[d.events.filter(x=>x.date===t).length,'events today']].map(([v,l])=><div key={l}><b>{v}</b>{l}</div>)}</div>
  <div className="grid"><section className="glass"><h2>Today’s three</h2><progress max={3} value={p.filter(x=>x.done).length}/>
   {p.map(x=><div className="row" key={x.id}><Star on={x.done} label={x.text} flip={()=>up(d=>({priorities:d.priorities.map(y=>y.id===x.id?{...y,done:!y.done}:y)}))}/><Del on={()=>up(d=>({priorities:d.priorities.filter(y=>y.id!==x.id)}))}/></div>)}
   {p.length<3&&<Add label="Add a priority" onAdd={text=>up(d=>({priorities:[...d.priorities,{id:id(),text,date:t}]}))}/>}</section>
@@ -56,17 +58,17 @@ function Board({d,up}:{d:Data;up:Up}){
  {full&&<div className="full"><div><button onClick={()=>setZoom(!zoom)}>{zoom?'Fit to screen':'Zoom in'}</button><button onClick={()=>{setFull('');setZoom(false)}}>Close</button></div><img className={zoom?'zoom':''} src={full} alt="Vision board full screen"/></div>}</>}
 
 function App(){
- const [d,setD]=useState<Data|null>(null),[err,setErr]=useState(''),[path,setPath]=useState(location.pathname),[splash,setSplash]=useState(true)
- const [theme,setTheme]=useState(pref('theme','zebra')),[dark,setDark]=useState(pref('dark','')),[loud,setLoud]=useState(pref('loud',''))
- useEffect(()=>{load().then(setD,()=>setErr('Your browser blocked local storage. Nothing has been changed.'));setTimeout(()=>setSplash(false),1700);onpopstate=()=>setPath(location.pathname)},[])
+ const [d,setD]=useState<Data|null>(null),[err,setErr]=useState(''),[path,setPath]=useState(location.pathname)
+ const [theme,setTheme]=useState(pref('theme2','leopard')),[dark,setDark]=useState(pref('dark','')),[loud,setLoud]=useState(pref('loud',''))
+ useEffect(()=>{load().then(setD,()=>setErr('Your browser blocked local storage. Nothing has been changed.'));onpopstate=()=>setPath(location.pathname)},[])
  useEffect(()=>{if(d)save(d).catch(()=>setErr('That change could not be saved. Download a backup now.'))},[d])
- useEffect(()=>{Object.assign(document.documentElement.dataset,{theme,dark,loud});try{Object.entries({theme,dark,loud}).forEach(([k,v])=>localStorage.setItem(k,v))}catch{}},[theme,dark,loud])
+ useEffect(()=>{Object.assign(document.documentElement.dataset,{theme,dark,loud});try{Object.entries({theme2:theme,dark,loud}).forEach(([k,v])=>localStorage.setItem(k,v))}catch{}},[theme,dark,loud])
  const up:Up=f=>setD(d=>d&&{...d,...f(d)})
  const backup=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=`sanctuary-backup-${day()}.json`;a.click()}
  const restore=async(f?:File)=>{if(!f)return;try{const x=JSON.parse(await f.text());if(!valid(x))throw 0;if(confirm('Replace everything here with this backup?'))setD({...empty,...x})}catch{setErr('That file is not a Sanctuary backup.')}}
  const page=pages.find(p=>slug(p)===path)||'Home'
- return <>{splash&&<div className="splash">Welcome Esther</div>}
- <nav><b>Esther’s Sanctuary</b>{pages.map(p=><button key={p} className={p===page?'sel':''} onClick={()=>{history.pushState(null,'',slug(p));setPath(slug(p))}}>{p}</button>)}</nav>
+ return <> <nav><b>Esther’s Sanctuary</b>{pages.map(p=><button key={p} className={p===page?'sel':''} onClick={()=>{history.pushState(null,'',slug(p));setPath(slug(p))}}>{p}</button>)}</nav>
+ <div className="styles" role="group" aria-label="Style">{Object.entries(themes).map(([k,v])=><button key={k} title={v} aria-label={v} aria-pressed={theme===k} style={{backgroundImage:`url(/${k}.jpg)`}} onClick={()=>setTheme(k)}/>)}</div>
  <button className="mode" aria-label="Toggle dark mode" onClick={()=>setDark(dark?'':'1')}>{dark?<Sun/>:<Moon/>}</button>
  <main key={page}>{err&&<p role="alert">{err}</p>}{d&&(page==='Home'?<Home d={d} up={up}/>:page==='Beauty Studio'?<Studio d={d} up={up}/>:page==='Weekly Planner'?<Planner d={d} up={up}/>:page==='Monthly Calendar'?<Month d={d} up={up}/>:page==='12 Week Year'?<Year d={d} up={up}/>:page==='Vision Board'?<Board d={d} up={up}/>:page==='Journal'?<><h1>Journal</h1>{!d.answers.length&&<p>Answer today’s question on Home to begin.</p>}{d.answers.map(x=><article className="glass" key={x.date}><h2>{x.q}</h2><small>{x.date}</small><p>{x.a}</p></article>)}</>:
  <><h1>Settings</h1><section className="glass"><h2>Style studio</h2>{Object.entries(themes).map(([k,v])=><button key={k} className={'swatch'+(theme===k?' sel':'')} style={{backgroundImage:`url(/${k}.jpg)`}} onClick={()=>setTheme(k)}><span>{v}</span></button>)}<p><button onClick={()=>setLoud(loud?'':'1')}>Patterns: {loud?'expressive':'understated'}</button></p></section>
