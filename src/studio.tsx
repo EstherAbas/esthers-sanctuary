@@ -1,7 +1,7 @@
 import {useState,FormEvent} from 'react'
 import {Data,Item} from './db'
 const zones:Record<string,string>={mat:'Pilates, yoga and fitness',mirror:'Hair',bed:'Facials, massage and spa',drawer:'Nails',chair:'Lashes and brows',window:'Outings and solo dates',wardrobe:'Wardrobe and shopping',bath:'Body care and skincare'}
-const art:Record<string,string>={screen:'window',wardrobe:'wardrobe',fan:'bath',bed:'bed',mirror:'mirror',chair:'chair',drawer:'drawer',mat:'mat',plant:'',rug:''}
+const art:Record<string,string>={screen:'window',wardrobe:'wardrobe',fan:'bath',bed:'bed',vanity:'mirror',chair:'chair',side:'drawer',mat:'mat',plant:'',rug:''}
 export function Studio({d,up}:{d:Data;up:(f:(d:Data)=>Partial<Data>)=>void}){
  const [zone,setZone]=useState(''),[edit,setEdit]=useState<Item|null>(null),[n,setN]=useState(0)
  const list=d.events.filter(e=>e.zone===zone).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
